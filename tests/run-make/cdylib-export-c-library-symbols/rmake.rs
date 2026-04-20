@@ -14,7 +14,12 @@ fn main() {
 
     rustc().input("foo.rs").arg("-lstatic=foo").crate_type("cdylib").run();
 
-    if is_windows() {
+    if is_darwin() {
+        llvm_nm()
+            .input(dynamic_lib_name("foo"))
+            .run()
+            .assert_stdout_not_contains("T _my_function");
+    } else if is_windows() {
         llvm_readobj()
             .arg("--coff-exports")
             .input(dynamic_lib_name("foo"))
@@ -24,7 +29,7 @@ fn main() {
         llvm_nm()
             .input(dynamic_lib_name("foo"))
             .run()
-            .assert_stdout_not_contains_regex("T *my_function");
+            .assert_stdout_not_contains("T my_function");
     }
 
     rustc().input("foo_export.rs").arg("-lstatic:+export-symbols=foo").crate_type("cdylib").run();
